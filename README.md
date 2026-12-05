@@ -127,6 +127,18 @@ The existing `subguard` launcher and storage paths are retained for compatibilit
 
 Use this tool only with proxy configurations and subscriptions you own or are authorized to test. Follow your provider's terms and applicable laws.
 
+## Full interface preview
+
+The complete mobile browser view is shown below. Open the image to inspect the original full-size screenshot.
+
+<div align="center">
+  <a href="https://raw.githubusercontent.com/aishervin/Hybrid_v2ray_scanner/main/docs/assets/Screenshot_20261206_030411_com_brave_browser_CustomTabActivity.jpg">
+    <img src="https://raw.githubusercontent.com/aishervin/Hybrid_v2ray_scanner/main/docs/assets/Screenshot_20261206_030411_com_brave_browser_CustomTabActivity.jpg" alt="Hybrid Scanner — full-length mobile web interface screenshot" width="380" />
+  </a>
+  <br />
+  <sub>Full-page screenshot · Mobile browser · Tap to open full resolution</sub>
+</div>
+
 ---
 
 <div align="center">
