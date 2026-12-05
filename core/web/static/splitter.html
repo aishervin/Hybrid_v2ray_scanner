@@ -914,6 +914,7 @@
         let scanActive = false;
         let lastEventId = 0;
         let lastEventAt = 0;
+        let scanStartedAt = 0;   // client clock, used to reject stale server state
         let eventSource = null;
         let pollTimer = null;
         let pollFailures = 0;
@@ -1369,12 +1370,20 @@
                 const st = await res.json();
                 pollFailures = 0;
                 applyScanStats(st.stats);
+                const fresh = !scanStartedAt ||
+                    (st.started_at && st.started_at >= scanStartedAt - 15);
                 if (st.status === 'scanning') {
                     scanActive = true;
                     if (!hybridRunning) { hybridRunning = true; updateResults(); }
                     setConn('live', 'live');
+                } else if ((scanActive || hybridRunning) && st.status === 'idle') {
+                    abortInterruptedScan('The server restarted before the scan could finish.');
                 } else if ((scanActive || hybridRunning) && (st.status === 'done' || st.status === 'error')) {
-                    finishHybridScan(st.status, st.error || '');
+                    if (!fresh) {
+                        abortInterruptedScan('The scan was interrupted by a server restart.');
+                    } else {
+                        finishHybridScan(st.status, st.error || '');
+                    }
                 }
             } catch (_) {
                 pollFailures += 1;
@@ -1404,6 +1413,23 @@
             }
             updateResults();
             return { count: configs.length, outputPath: outputPath };
+        }
+
+        function abortInterruptedScan(reason) {
+            if (!scanActive && !hybridRunning) return;
+            scanActive = false;
+            hybridRunning = false;
+            stopPolling();
+            document.getElementById('hybridBtn').classList.remove('running');
+            document.getElementById('processBtn').disabled = false;
+            setHybridLabel('HYBRID SCAN AGAIN');
+            setResultMode('extracted');
+            logTerm(reason + ' Press HYBRID SCAN again to restart.', 'err');
+            document.getElementById('resultHint').textContent =
+                'The scan was interrupted (server restart). Your extracted list is still here — press HYBRID SCAN to run it again.';
+            document.getElementById('termStatus').innerText = 'INTERRUPTED';
+            updateResults();
+            focusResults();
         }
 
         async function finishHybridScan(status, error) {
@@ -1448,6 +1474,7 @@
 
         async function startHybridScan() {
             if (hybridRunning || !finalProcessedConfigs.length) return;
+            scanStartedAt = Date.now() / 1000;
             hybridRunning = true;
             scanActive = false;
             verifiedConfigs = [];
@@ -1575,6 +1602,7 @@
                     verifiedConfigs = [];
                     sessionDel('subguard_verified');
                     resultMode = 'extracted';
+                    scanStartedAt = st.started_at || (Date.now() / 1000);
                     scanActive = true;
                     hybridRunning = true;
                     document.getElementById('scanStats').hidden = false;
