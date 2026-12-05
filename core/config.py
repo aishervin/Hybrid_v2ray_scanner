@@ -73,6 +73,7 @@ class Config:
 
     # Xray
     xray_path: str = ""
+    tls_insecure: bool = field(default_factory=lambda: _env_bool("SUBGUARD_TLS_INSECURE", False))
     xray_start_timeout: float = 12.0
     proxy_port_base: int = 0  # 0 = choose a random safe base
 

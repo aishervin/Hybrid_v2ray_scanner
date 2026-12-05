@@ -226,10 +226,14 @@ class Pipeline:
                 return node
             if use_xray:
                 proxy = proxies.get(node.signature, "")
-                samples = self._measure_latency(proxy) if proxy else None
+                if not proxy:
+                    node.status = "braindead"
+                    node.note = "invalid config — rejected by Xray"
+                    return node
+                samples = self._measure_latency(proxy)
                 if not samples:
-                    node.status = "dead"
-                    node.note = "no successful HTTP response through proxy"
+                    node.status = "braindead"
+                    node.note = "no real payload through proxy (fake handshake or DPI block)"
                     return node
                 node.latency_ms = round(min(samples), 2)
                 node.jitter_ms = round(max(samples) - min(samples), 2) if len(samples) > 1 else 0.0
@@ -262,9 +266,14 @@ class Pipeline:
             self._executor.shutdown(wait=True)
             self._executor = None
 
-        fast = [n for n in results if n.status in ("alive", "unverified")]
+        # Only genuinely proxied nodes continue.  Handshake-only/unverified
+        # results must never be counted as usable — that is the exact fake
+        # "health check" this scanner exists to eliminate.
+        fast = [n for n in results if n.status == "alive"]
         self._stage("latency", "done", fast=len(fast), total=len(nodes))
         self._log(f"Stage 2 complete: {len(fast)}/{len(nodes)} nodes under {int(self.cfg.latency_limit_ms)}ms")
+        if not use_xray:
+            self._log("Xray unavailable — no node can be honestly verified; stopping", "error")
         return fast
 
     # ------------------------------------------------------------------
@@ -322,7 +331,7 @@ class Pipeline:
         finally:
             self._executor.shutdown(wait=True)
             self._executor = None
-        verified = [n for n in results if n.status in ("verified", "unverified")]
+        verified = [n for n in results if n.status == "verified"]
         self._stage("payload", "done", verified=len(verified), total=len(nodes))
         self._log(f"Stage 3 complete: {len(verified)} nodes operational")
         return verified

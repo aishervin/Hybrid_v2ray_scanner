@@ -151,6 +151,7 @@ def _nodes_from_state(items: List[Dict[str, Any]]) -> List[Any]:
                 address=item["address"], port=int(item["port"]),
                 uuid=item.get("uuid", ""), password=item.get("password", ""),
                 params=item.get("params", {}), raw=item.get("raw", ""),
+                status=item.get("status", "pending"),
             ))
         except (KeyError, TypeError, ValueError):
             continue

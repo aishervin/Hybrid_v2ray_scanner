@@ -54,6 +54,7 @@ class XrayEngine:
         self.log_handle = None
         self.proxy_map: Dict[str, str] = {}
         self._port_map: Dict[str, int] = {}
+        self.excluded: set = set()
 
     # ------------------------------------------------------------------
     @property
@@ -62,7 +63,7 @@ class XrayEngine:
 
     # ------------------------------------------------------------------
     @staticmethod
-    def _stream_settings(node: Node) -> Dict:
+    def _stream_settings(node: Node, tls_insecure: bool = False) -> Dict:
         p = node.params
         network = node.network
         if network not in {"raw", "ws", "h2", "grpc", "quic", "kcp"}:
@@ -77,7 +78,13 @@ class XrayEngine:
         alpn = [a for a in (p.get("alpn") or "").split(",") if a]
 
         if security == "tls":
-            tls: Dict = {"serverName": sni, "allowInsecure": True}
+            # Xray >= 25 removed "allowInsecure".  Standard certificate
+            # verification applies (real subscriptions use valid certs);
+            # setting the removed field aborts the whole Xray config.
+            tls: Dict = {"serverName": sni}
+            if tls_insecure:
+                # Only supported by Xray < 26; newer versions removed it.
+                tls["allowInsecure"] = True
             if fp:
                 tls["fingerprint"] = fp
             if alpn:
@@ -145,8 +152,9 @@ class XrayEngine:
         return stream
 
     @classmethod
-    def build_outbound(cls, node: Node, tag: str) -> Dict:
-        out: Dict = {"tag": tag, "protocol": node.protocol, "streamSettings": cls._stream_settings(node)}
+    def build_outbound(cls, node: Node, tag: str, tls_insecure: bool = False) -> Dict:
+        out: Dict = {"tag": tag, "protocol": node.protocol,
+                     "streamSettings": cls._stream_settings(node, tls_insecure)}
         if node.protocol == "vmess":
             security = node.params.get("scy") or "auto"
             out["settings"] = {
@@ -229,7 +237,7 @@ class XrayEngine:
                 "protocol": "http",
                 "settings": {"auth": "noauth", "udp": False, "allowTransparent": False},
             })
-            outbounds.append(self.build_outbound(node, f"out-{sig}"))
+            outbounds.append(self.build_outbound(node, f"out-{sig}", self.config.tls_insecure))
             rules.append({
                 "type": "field",
                 "inboundTag": [f"in-{sig}"],
@@ -248,39 +256,61 @@ class XrayEngine:
 
     # ------------------------------------------------------------------
     def start(self, nodes: List[Node]) -> Dict[str, str]:
-        """Start Xray and return ``{node_signature: http_proxy_url}``."""
+        """Start Xray, dropping invalid outbounds automatically.
+
+        Xray aborts the entire config when a single outbound is malformed
+        (e.g. Reality over WebSocket).  We parse the failing tag from its log
+        and retry without that node, so one bad config never poisons the rest.
+        """
         if not nodes:
             return {}
         if not self.available:
             raise XrayError("xray-core binary not found (run ./install.sh)")
 
-        ports = self._allocate_ports(len(nodes))
-        cfg = self.build_config(nodes, ports)
-        self.config_path.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
-        try:
-            self.log_handle = open(self.config.home / "xray.log", "wb")
-        except OSError:
-            self.log_handle = subprocess.DEVNULL
-        try:
-            self.proc = subprocess.Popen(
-                [self.binary, "run", "-c", str(self.config_path)],
-                stdout=self.log_handle,
-                stderr=subprocess.STDOUT,
-                stdin=subprocess.DEVNULL,
-                start_new_session=True,
-            )
-        except OSError as exc:
-            raise XrayError(f"failed to start xray: {exc}") from exc
+        import re
+        pending = list(nodes)
+        for attempt in range(min(40, len(nodes) + 1)):
+            active = [n for n in pending if n.signature not in self.excluded]
+            if not active:
+                break
+            ports = self._allocate_ports(len(active))
+            cfg = self.build_config(active, ports)
+            self.config_path.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+            try:
+                self.log_handle = open(self.config.home / "xray.log", "wb")
+            except OSError:
+                self.log_handle = subprocess.DEVNULL
+            try:
+                self.proc = subprocess.Popen(
+                    [self.binary, "run", "-c", str(self.config_path)],
+                    stdout=self.log_handle, stderr=subprocess.STDOUT,
+                    stdin=subprocess.DEVNULL, start_new_session=True,
+                )
+            except OSError as exc:
+                raise XrayError(f"failed to start xray: {exc}") from exc
 
-        deadline = time.monotonic() + self.config.xray_start_timeout
-        while time.monotonic() < deadline:
-            if self.proc.poll() is not None:
-                raise XrayError(f"xray exited with code {self.proc.returncode}: {self._log_tail()}")
-            if all(self._port_open(p) for p in ports):
+            deadline = time.monotonic() + self.config.xray_start_timeout
+            ok = False
+            while time.monotonic() < deadline:
+                if self.proc.poll() is not None:
+                    break
+                if all(self._port_open(p) for p in ports):
+                    ok = True
+                    break
+                time.sleep(0.2)
+            if ok:
                 return self.proxy_map
-            time.sleep(0.2)
-        self.stop()
-        raise XrayError(f"xray did not open local ports in time: {self._log_tail()}")
+
+            log = self._log_tail(40)
+            self.stop()
+            bad = set(re.findall(r"out-([0-9a-f]{8,})", log))
+            if not bad:
+                raise XrayError(f"xray exited (code {self.proc.returncode if self.proc else '?'}): {log}")
+            before = len(self.excluded)
+            self.excluded.update(bad)
+            if len(self.excluded) == before:
+                raise XrayError(f"xray rejected configs but none could be identified: {log}")
+        raise XrayError("all nodes were rejected by xray as invalid configs")
 
     @staticmethod
     def _port_open(port: int) -> bool:
