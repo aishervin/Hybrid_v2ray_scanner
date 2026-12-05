@@ -1,7 +1,7 @@
 <div align="center">
   <img src="https://raw.githubusercontent.com/aishervin/Oh-My-Harness/main/docs/assets/Picsart_26-08-12_03-35-27-014.png" alt="SHΞN emblem" width="112" />
   <br />
-  <img src="https://raw.githubusercontent.com/aishervin/Oh-My-Harness/main/docs/assets/neon-header.svg" alt="SHΞN — Hybrid Scanner" width="100%" />
+  <img src="https://raw.githubusercontent.com/aishervin/Hybrid_v2ray_scanner/main/docs/assets/hybrid-scanner-banner.svg" alt="SHΞN — Hybrid Scanner" width="100%" />
   <br />
 
   <h1>Hybrid Scanner</h1>
