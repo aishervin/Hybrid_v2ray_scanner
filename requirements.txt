@@ -1,0 +1,7 @@
+# SubGuard has NO mandatory third-party runtime dependencies.
+# Python 3.9+ standard library is sufficient (urllib, http.server, ssl, json).
+#
+# xray-core is installed by install.sh (verified Android/Linux binary).
+# Optional: PyYAML if you want richer Clash YAML parsing; SubGuard includes
+# a built-in minimal parser, so this is not required.
+# PyYAML>=6.0

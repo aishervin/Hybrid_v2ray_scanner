@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.subguard/
+state.json
+config.json
+export.txt
+xray-config.json
+xray.log
+server.log
+server.pid
+*.zip
+bin/
