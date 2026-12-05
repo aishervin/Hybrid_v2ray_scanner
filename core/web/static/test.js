@@ -54,11 +54,18 @@
         if (row) { row.bar.style.width = Math.max(0, Math.min(100, ev.percent || 0)) + '%'; row.cnt.textContent = ev.done + '/' + ev.total; }
         break;
       }
-      case 'done':
+      case 'done': {
         setStatus(ev.status); applyStats(ev.stats);
         if (ev.output_path) $('outPath').textContent = 'result: ' + ev.output_path;
-        line(ev.error ? 'FAILED: ' + ev.error : 'Done — ' + (ev.stats.verified || 0) + ' verified nodes', ev.error ? 'm-err' : 'm-ok');
+        const elapsed = (ev.elapsed_seconds != null) ? ' in ' + ev.elapsed_seconds + 's' : '';
+        line((ev.error ? 'FAILED: ' + ev.error
+                       : 'Done — ' + (ev.stats.verified || 0) + ' verified nodes' + elapsed),
+             ev.error ? 'm-err' : 'm-ok');
+        // Report nodes that claimed verification without real payload exchange.
+        const dead = (ev.nodes || []).filter((n) => n.status === 'braindead');
+        if (dead.length) line(dead.length + ' braindead configs (handshake OK, no real payload) — excluded from export', 'm-warn');
         break;
+      }
       default: break;
     }
   }
@@ -72,6 +79,12 @@
         : (sessionStorage.getItem('subguard_input') ? 'splitter output ready' : 'no input yet');
       if (state.output_path) $('outPath').textContent = 'result: ' + state.output_path;
       if (state.error) line(state.error, 'm-err');
+      const real = (state.nodes || []).filter((n) => n.status === 'verified');
+      const dead = (state.nodes || []).filter((n) => n.status === 'braindead');
+      if (real.length || dead.length) {
+        line('Verified with real payload: ' + real.length + ' · braindead (excluded): ' + dead.length,
+             dead.length ? 'm-warn' : 'm-ok');
+      }
     } catch (e) { line('State load failed: ' + e.message, 'm-err'); }
     const es = new EventSource('/api/events');
     es.onmessage = (e) => { try { handle(JSON.parse(e.data)); } catch (_) {} };

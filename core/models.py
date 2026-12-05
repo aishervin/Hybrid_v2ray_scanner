@@ -32,6 +32,8 @@ class Node:
     jitter_ms: Optional[float] = None
     download_kbps: Optional[float] = None
     upload_kbps: Optional[float] = None
+    download_bytes: int = 0
+    upload_bytes: int = 0
     status: str = "pending"  # pending | dead | slow | verified | unverified | error
     note: str = ""
 

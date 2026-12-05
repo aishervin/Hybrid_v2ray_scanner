@@ -160,6 +160,7 @@ tbody tr:hover { background: rgba(74,168,255,.05); }
 .s-pending { color: var(--muted); background: rgba(139,155,173,.12); }
 .s-alive, .s-verified { color: var(--accent); background: rgba(61,220,151,.12); }
 .s-slow, .s-unverified { color: var(--warn); background: rgba(245,185,66,.12); }
+.s-braindead { color: var(--warn); background: rgba(245,185,66,.18); font-weight: 800; }
 .s-dead, .s-error { color: var(--danger); background: rgba(255,107,107,.12); }
 
 .toast {

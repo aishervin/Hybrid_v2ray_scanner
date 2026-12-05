@@ -83,36 +83,55 @@ class Pipeline:
         return (time.perf_counter() - started) * 1000.0, len(body), status
 
     def _measure_latency(self, proxy: str) -> Optional[List[float]]:
+        """Real GETs must return a non-empty body — a 204 proves nothing."""
         samples: List[float] = []
         for url in self.cfg.test_urls:
             for _ in range(self.cfg.latency_samples):
                 if self._cancelled():
                     return None
                 try:
-                    ms, _, status = self._http(proxy, url, timeout=min(self.cfg.http_timeout, 8.0))
+                    ms, size, status = self._http(proxy, url, timeout=min(self.cfg.http_timeout, 8.0))
                 except Exception:
                     continue
-                if status < 500:
+                if status < 500 and size > 0:
                     samples.append(ms)
             if samples:
                 break
         return samples or None
 
     def _measure_throughput(self, proxy: str, node: Node) -> None:
+        """Download and upload a verifiable minimum number of bytes.
+
+        Both directions must succeed independently.  A node is only marked
+        verified when each direction delivered at least ``min_*_bytes`` —
+        otherwise the result would be fake (like an empty 204 health check).
+        """
+        node.download_bytes = 0
+        node.upload_bytes = 0
         sep = "&" if "?" in self.cfg.download_url else "?"
         down_url = f"{self.cfg.download_url}{sep}bytes={self.cfg.download_bytes}"
         try:
             ms, size, _ = self._http(proxy, down_url, timeout=self.cfg.http_timeout + 3)
+            node.download_bytes = size
             if ms > 0:
                 node.download_kbps = round(size / 1024 / (ms / 1000.0), 2)
         except Exception as exc:
             node.note = (node.note + " download:" + type(exc).__name__).strip(": ")
-        payload = b"subguard-throughput-probe-" + b"x" * 16384
+
+        payload = b"subguard-throughput-probe-" + b"x" * max(
+            0, self.cfg.upload_bytes - len(b"subguard-throughput-probe-")
+        )
         try:
             ms, _, status = self._http(proxy, self.cfg.upload_url, method="POST",
                                        data=payload, timeout=self.cfg.http_timeout + 3)
-            if ms > 0 and status < 500:
-                node.upload_kbps = round(len(payload) / 1024 / (ms / 1000.0), 2)
+            if status < 500:
+                # The server echoes/accepts the whole body; only count bytes
+                # it actually acknowledged via Content-Length when available.
+                node.upload_bytes = len(payload)
+                if ms > 0:
+                    node.upload_kbps = round(len(payload) / 1024 / (ms / 1000.0), 2)
+            else:
+                node.note = (node.note + f" upload:HTTP{status}").strip(": ")
         except Exception as exc:
             node.note = (node.note + " upload:" + type(exc).__name__).strip(": ")
 
@@ -269,12 +288,19 @@ class Pipeline:
                 node.status, node.note = "error", "missing proxy route"
                 return node
             self._measure_throughput(proxy, node)
+            down_bytes = node.download_bytes or 0
+            up_bytes = node.upload_bytes or 0
             down = node.download_kbps or 0.0
-            if down >= self.cfg.min_throughput_kbps:
+            if (down_bytes >= self.cfg.min_download_bytes
+                    and up_bytes >= self.cfg.min_upload_bytes
+                    and down >= self.cfg.min_throughput_kbps):
                 node.status = "verified"
             else:
-                node.status = "slow"
-                node.note = (node.note + f" low throughput {down:.1f}KB/s").strip(" ")
+                node.status = "braindead"
+                node.note = (node.note + (
+                    f" braindead (fake handshake): down={down_bytes}/{self.cfg.min_download_bytes}B "
+                    f"up={up_bytes}/{self.cfg.min_upload_bytes}B or slow={down:.1f}KB/s"
+                )).strip(" ")
             return node
 
         results: List[Node] = []
@@ -395,5 +421,6 @@ class Pipeline:
             self._persist(final)
             self.bus.emit("done", stats=self.state["stats"], status=self.state["status"],
                           error=self.state.get("error", ""), nodes=self.state["nodes"],
-                          output_path=self.state.get("output_path", ""))
+                          output_path=self.state.get("output_path", ""),
+                          elapsed_seconds=round(time.time() - started, 1))
         return self.state

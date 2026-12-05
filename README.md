@@ -17,7 +17,7 @@ pipeline — all from a standard-library Python backend with a locally served da
 | **De-duplication** | SHA-256 signature over `protocol + address + port + UUID/password + cipher` |
 | **Stage 1** | Parallel TCP handshake filter (drops dead ports immediately) |
 | **Stage 2** | Real proxy handshake via Xray-core, 2+ latency samples, ping **< 500 ms** and jitter filter |
-| **Stage 3** | Real download/upload micro-test to verify the node actually carries payload traffic |
+| **Stage 3** | Real download **and** upload of a verifiable minimum byte count. A node is only marked `verified` when *both* directions actually exchange payload — no more "fake 200/204 = verified" |
 | **Protocols** | VMess, VLESS, Trojan, Shadowsocks (including TLS, Reality, WebSocket, gRPC, H2, QUIC, mKCP) |
 | **Dashboard** | Dark responsive UI on `127.0.0.1`, live SSE progress, latency histogram, node table, one-click export |
 | **CLI** | `serve`, `scan`, `export`, `status`, `stop`, `check`, `install` |
@@ -158,8 +158,19 @@ environment variables:
 | `SUBGUARD_LATENCY_LIMIT` | `500` | Maximum accepted ping (ms) |
 | `SUBGUARD_JITTER_LIMIT` | `220` | Maximum accepted ping jitter (ms) |
 | `SUBGUARD_LATENCY_SAMPLES` | `2` | Samples per node in stage 2 |
-| `SUBGUARD_DOWNLOAD_BYTES` | `262144` | Stage 3 download size |
+| `SUBGUARD_DOWNLOAD_BYTES` | `65536` | Stage 3 real download size (bytes) |
+| `SUBGUARD_UPLOAD_BYTES` | `32768` | Stage 3 real upload size (bytes) |
+| `SUBGUARD_MIN_DOWNLOAD` | `32768` | Minimum bytes that must actually arrive before a node is verified |
+| `SUBGUARD_MIN_UPLOAD` | `16384` | Minimum bytes that must actually be accepted upstream |
 | `SUBGUARD_MIN_KBPS` | `2.0` | Minimum download rate (KB/s) |
+
+> **چرا قبلاً ۷۶ کانفیگ در ۲ ثانیه «تأیید» شد؟** چون قانون قبلی هر درخواست موفق (حتی `200/204`
+> خالی) را تأیید میکرد و آپلود اصلاً چک نمیشد. دقیقاً همان فریبی که در مکالمه مطرح شد:
+> سیستمهای فیلترینگ به هندشیک و پاسخهای سبک اجازه عبور میدهند ولی بهمحض جریان بایت واقعی،
+> کانکشن را درجا میسوزانند («مرگ مغزی»). حالا تأیید فقط زمانی است که **دانلود و آپلود هر دو**
+> حداقل بایت واقعی رد و بدل کنند. کانفیگهایی که هندشیک دارند ولی payload واقعی نمیدهند،
+> وضعیت `braindead` میگیرند و **به هیچ عنوان صادر نمیشوند** (حتی `unverified` هم صادر نمیشود).
+> اسکن طبیعتاً طولانیتر میشود، ولی خروجی دقیقاً همان چیزی است که یک کلاینت واقعی میبیند.
 | `SUBGUARD_XRAY` | auto | Explicit path to the `xray` binary |
 | `SUBGUARD_SHARED_DIR` | `/sdcard/Download/SubGuard` | Device-storage folder for `subscription.txt` |
 

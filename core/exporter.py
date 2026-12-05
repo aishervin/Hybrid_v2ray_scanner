@@ -6,7 +6,10 @@ from typing import Iterable, List
 
 from .models import Node
 
-EXPORTABLE = {"verified", "unverified"}
+# Only nodes that actually completed a byte-counted download AND upload are
+# exportable.  "unverified" means the payload test never ran (e.g. no xray-core)
+# — those must never leak into a subscription that looks trustworthy.
+EXPORTABLE = {"verified"}
 
 
 def export_subscription(nodes: Iterable[Node], fmt: str = "base64") -> str:

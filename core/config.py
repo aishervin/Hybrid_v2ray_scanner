@@ -55,14 +55,18 @@ class Config:
     latency_limit_ms: float = field(default_factory=lambda: _env_float("SUBGUARD_LATENCY_LIMIT", 500.0))
     jitter_limit_ms: float = field(default_factory=lambda: _env_float("SUBGUARD_JITTER_LIMIT", 220.0))
     latency_samples: int = field(default_factory=lambda: _env_int("SUBGUARD_LATENCY_SAMPLES", 2))
-    download_bytes: int = field(default_factory=lambda: _env_int("SUBGUARD_DOWNLOAD_BYTES", 262144))
+    download_bytes: int = field(default_factory=lambda: _env_int("SUBGUARD_DOWNLOAD_BYTES", 65536))
+    upload_bytes: int = field(default_factory=lambda: _env_int("SUBGUARD_UPLOAD_BYTES", 32768))
+    min_download_bytes: int = field(default_factory=lambda: _env_int("SUBGUARD_MIN_DOWNLOAD", 32768))
+    min_upload_bytes: int = field(default_factory=lambda: _env_int("SUBGUARD_MIN_UPLOAD", 16384))
     min_throughput_kbps: float = field(default_factory=lambda: _env_float("SUBGUARD_MIN_KBPS", 2.0))
 
-    # Test endpoints (plain HTTP avoids CONNECT tunnelling issues in urllib)
+    # Real payload endpoints.  Latency itself is measured with a small real
+    # GET (a 204 has no body, so it cannot prove a working connection).  The
+    # payload endpoints below return/accept a verifiable number of bytes.
     test_urls: list = field(default_factory=lambda: [
-        "http://www.google.com/generate_204",
-        "http://cp.cloudflare.com/",
-        "http://www.gstatic.com/generate_204",
+        "http://www.cloudflare.com/robots.txt",
+        "http://www.google.com/robots.txt",
     ])
     download_url: str = "http://speed.cloudflare.com/__down"
     upload_url: str = "http://speed.cloudflare.com/__up"
