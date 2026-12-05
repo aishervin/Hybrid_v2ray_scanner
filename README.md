@@ -82,7 +82,14 @@ bash run.sh
 ```
 
 Open **http://127.0.0.1:8765/** (Termux will try to open it automatically with
-`termux-open-url`).
+`termux-open-url`). The **splitter is the main page** — the test page is a separate,
+simple view:
+
+| Page | Purpose |
+|---|---|
+| `/` | **SHΞN config splitter** (first screen). Paste configs → START → **⚡ CONNECTION TEST → SUBGUARD** |
+| `/test.html` | Simple test view with a **live monitor** showing each stage in real time |
+| `/dashboard.html` | Full dashboard (graphs, node table, filters) for power users |
 
 > ⚠ **Before starting any test, turn off every other VPN/proxy on the Android device.**
 > A second VPN changes the routing and makes latency/throughput results meaningless.
