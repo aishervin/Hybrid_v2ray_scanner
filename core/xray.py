@@ -30,6 +30,10 @@ def find_xray_binary(explicit: str = "") -> str:
     candidates = [
         explicit,
         os.environ.get("SUBGUARD_XRAY", ""),
+        # Managed binary installed by ./install.sh.  It is pinned to a
+        # version that still accepts plaintext VLESS and allowInsecure,
+        # which many real subscription configs rely on.
+        str(Path.home() / ".subguard" / "bin" / "xray"),
         shutil.which("xray") or "",
         os.environ.get("PREFIX", "") + "/bin/xray",
         str(Path.home() / ".local" / "bin" / "xray"),
@@ -49,12 +53,31 @@ class XrayEngine:
     def __init__(self, config: Config) -> None:
         self.config = config
         self.binary = find_xray_binary(config.xray_path)
+        self.version = self._detect_version()
+        # Xray >= 26 removed allowInsecure and forbids plaintext VLESS to
+        # public IPs.  Only emit the legacy field when the binary supports it.
+        self.legacy_tls = self._major_version() < 26
         self.proc: Optional[subprocess.Popen] = None
         self.config_path: Path = config.home / "xray-config.json"
         self.log_handle = None
         self.proxy_map: Dict[str, str] = {}
         self._port_map: Dict[str, int] = {}
         self.excluded: set = set()
+
+    def _detect_version(self) -> str:
+        if not self.binary:
+            return ""
+        try:
+            out = subprocess.run([self.binary, "version"], capture_output=True,
+                                 text=True, timeout=8)
+            return (out.stdout or out.stderr or "").splitlines()[0].strip()
+        except (OSError, subprocess.SubprocessError, IndexError):
+            return ""
+
+    def _major_version(self) -> int:
+        import re
+        match = re.search(r"Xray\s+(\d+)", self.version or "")
+        return int(match.group(1)) if match else 99
 
     # ------------------------------------------------------------------
     @property
@@ -237,7 +260,8 @@ class XrayEngine:
                 "protocol": "http",
                 "settings": {"auth": "noauth", "udp": False, "allowTransparent": False},
             })
-            outbounds.append(self.build_outbound(node, f"out-{sig}", self.config.tls_insecure))
+            outbounds.append(self.build_outbound(
+                node, f"out-{sig}", self.config.tls_insecure and self.legacy_tls))
             rules.append({
                 "type": "field",
                 "inboundTag": [f"in-{sig}"],

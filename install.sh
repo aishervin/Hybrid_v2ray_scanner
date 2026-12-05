@@ -40,7 +40,11 @@ fi
 # ---------------------------------------------------------------------------
 # 2. Xray-core (Android / Linux build, SHA-256 verified)
 # ---------------------------------------------------------------------------
-XRAY_TARGET="$PREFIX/bin/xray"
+# Pin a version that still accepts plaintext VLESS + allowInsecure.  Xray 26
+# aborts the whole config for such nodes, which would silently hide real
+# working configs.  Override with SUBGUARD_XRAY_VERSION=vX.Y.Z if desired.
+XRAY_TARGET="$HOME/.subguard/bin/xray"
+XRAY_VERSION="${SUBGUARD_XRAY_VERSION:-v25.12.8}"
 if [[ -x "$XRAY_TARGET" && "$FORCE" -eq 0 ]]; then
   info "xray-core already installed: $XRAY_TARGET (use --force to upgrade)"
 else
@@ -52,11 +56,7 @@ else
     *) die "unsupported architecture: $(uname -m)" ;;
   esac
 
-  info "Resolving latest Xray-core release…"
-  API="https://api.github.com/repos/XTLS/Xray-core/releases/latest"
-  TAG="$($PYTHON -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])' \
-        < <(curl -fsSL --retry 3 --connect-timeout 15 "$API"))"
-  [[ -n "$TAG" ]] || die "could not resolve the latest Xray-core tag"
+  TAG="$XRAY_VERSION"
   BASE="https://github.com/XTLS/Xray-core/releases/download/${TAG}"
 
   TMP="$(mktemp -d "${TMPDIR:-/tmp}/subguard.XXXXXX")"
@@ -77,6 +77,7 @@ else
   unzip -oq "$TMP/xray.zip" -d "$TMP/unpack"
   BIN="$(find "$TMP/unpack" -type f -name xray -perm -u+x | head -n1)"
   [[ -n "$BIN" ]] || die "xray binary not found in release archive"
+  mkdir -p "$(dirname "$XRAY_TARGET")"
   install -m 0755 "$BIN" "$XRAY_TARGET"
   info "Installed xray-core to $XRAY_TARGET"
 fi

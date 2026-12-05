@@ -2,7 +2,7 @@
 
 Automated V2ray/Xray subscription testing and management suite built for **Termux on Android**.
 It ingests subscription links, de-duplicates nodes, and runs a three-stage real-world testing
-pipeline — all from a standard-library Python backend with a locally served dark-mode dashboard.
+pipeline — all from a standard-library Python backend with a single locally served dark-mode panel.
 
 ![stack](https://img.shields.io/badge/python-3.9%2B-blue) ![platform](https://img.shields.io/badge/platform-Termux%20%7C%20Android-brightgreen) ![license](https://img.shields.io/badge/license-MIT-green)
 
@@ -19,7 +19,7 @@ pipeline — all from a standard-library Python backend with a locally served da
 | **Stage 2** | Real proxy handshake via Xray-core, 2+ latency samples, ping **< 500 ms** and jitter filter |
 | **Stage 3** | Real download **and** upload of a verifiable minimum byte count. A node is only marked `verified` when *both* directions actually exchange payload — no more "fake 200/204 = verified" |
 | **Protocols** | VMess, VLESS, Trojan, Shadowsocks (including TLS, Reality, WebSocket, gRPC, H2, QUIC, mKCP) |
-| **Dashboard** | Dark responsive UI on `127.0.0.1`, live SSE progress, latency histogram, node table, one-click export |
+| **Unified panel** | One mobile-first page on `127.0.0.1`: splitter → **Hybrid Scan** → live multi-stage monitor → verified-only copy/download |
 | **CLI** | `serve`, `scan`, `export`, `status`, `stop`, `check`, `install` |
 | **Dependencies** | No mandatory pip packages. One verified Xray-core binary downloaded by `install.sh` |
 
@@ -32,7 +32,8 @@ protocol-accurate tests (including WebSocket paths, gRPC service names, SNI and 
 One process handles hundreds of nodes concurrently.
 
 If Xray-core is missing, the pipeline degrades gracefully to TCP/TLS handshake-only probing and
-marks those results as `unverified` in the dashboard — no crash, no fake "verified" status.
+marks those results as `unverified`; they are never counted as `verified` and never exported.
+No crash, no fake "verified" status.
 
 ---
 
@@ -56,8 +57,11 @@ termux-setup-storage   # then allow the permission dialog
 
 1. Install `python`, `curl`, `ca-certificates`, `unzip`, `coreutils` via `pkg`.
 2. Detect the device architecture (`arm64`, `armv7`, `x86_64`).
-3. Download the matching Xray-core release asset from GitHub.
-4. Verify it against the official `SHA2-256` digest before installing it to `$PREFIX/bin/xray`.
+3. Download the matching Xray-core **v25.12.8** release asset from GitHub (pinned because Xray 26
+   rejects plaintext VLESS and the removed `allowInsecure` field, which would silently hide real
+   working configs). Override with `SUBGUARD_XRAY_VERSION=vX.Y.Z`.
+4. Verify it against the official `SHA2-256` digest before installing it to the managed path
+   `~/.subguard/bin/xray` (a system `xray` is left untouched).
 5. Install the `subguard` launcher into `$PREFIX/bin`.
 
 Upgrade later with `bash install.sh --force`. On a non-Termux Linux host, place the repository
@@ -82,42 +86,43 @@ bash run.sh
 ```
 
 Open **http://127.0.0.1:8765/** (Termux will try to open it automatically with
-`termux-open-url`). The **splitter is the main page** — the test page is a separate,
-simple view:
+`termux-open-url`). Everything lives on **one unified panel** now: extraction,
+the Hybrid Scan, the live monitor and the verified-only export.
 
 | Page | Purpose |
 |---|---|
-| `/` | **SHΞN config splitter** (first screen). Paste configs → START → **⚡ CONNECTION TEST → SUBGUARD** |
-| `/test.html` | Simple test view with a **live monitor** showing each stage in real time |
-| `/dashboard.html` | Full dashboard (graphs, node table, filters) for power users |
+| `/` | **Unified SHΞN panel** — START → **HYBRID SCAN** → live monitor → verified-only copy/download |
+| `/test.html` | Redirects to `/` (old bookmarks keep working) |
+| `/dashboard.html` | Redirects to `/` (old bookmarks keep working) |
 
-> ⚠ **Before starting any test, turn off every other VPN/proxy on the Android device.**
+> ⚠ **Before pressing Hybrid Scan, turn off every other VPN/proxy on the Android device.**
 > A second VPN changes the routing and makes latency/throughput results meaningless.
-> This warning is displayed directly above the **Start scan** button (and above the splitter's
-> **START** button).
+> The compact reminder sits directly above the **HYBRID SCAN** button.
 
-Paste subscription URLs into the text area, tune concurrency / ping limit, and press **Start scan**.
-Progress streams live. When the scan finishes:
-
-* the clean subscription is written to `~/.subguard/export.txt`
-* it is also written to shared device storage at `/sdcard/Download/SubGuard/subscription.txt`
-  (when `termux-setup-storage` permission has been granted)
-* **Save to device** re-writes the file and shows the exact path
-* **Export / Download .txt** downloads the file straight from the panel
+The panel writes the verified subscription to both `~/.subguard/export.txt` and
+`/sdcard/Download/SubGuard/subscription.txt` (when `termux-setup-storage` permission has been
+granted). **COPY TO CLIPBOARD** and **DOWNLOAD .TXT** always use the currently displayed list.
 
 The server binds to loopback only — it is not reachable from the local network.
 
-### Config splitter → connection test (recommended flow)
+### Unified flow: splitter → Hybrid Scan → verified export
 
-The dashboard button **Open config splitter ☬** serves the included
-`core/web/static/splitter.html` (the SHΞN config splitter) at `/splitter.html`.
+The included `core/web/static/splitter.html` (the SHΞN config splitter) is served at `/`
+and owns the whole flow:
 
-1. Paste your raw configs / subscription pool into the splitter and press **START**.
-2. When it finishes, press the new **⚡ CONNECTION TEST → SUBGUARD** button at the bottom of the
-   results box. Every config produced by the splitter is sent directly to `/api/scan` — no copying,
-   no file juggling.
-3. The browser returns to the dashboard and the three-stage pipeline runs on exactly that output.
-4. Download or save the verified result from the panel as described above.
+1. Paste raw configs / subscription URLs and press **START**. Leave the input empty to use the
+   built-in default pool, which now starts with
+   `0xRadikal/Free-v2ray-Configs/.../all/configs.txt`.
+2. The splitter extracts, deduplicates and ranks configs.
+3. Press **HYBRID SCAN** (directly above **COPY TO CLIPBOARD / DOWNLOAD .TXT**). The same terminal
+   becomes a multi-purpose live monitor: TCP handshake → real Xray ping → real **32 KB download +
+   16 KB upload** through each node.
+4. The counter switches to the **verified list only**. COPY/DOWNLOAD now operate exclusively on
+   configs that passed the final real-payload check — handshake-only / braindead nodes are excluded.
+5. Verified configs are also written to
+   `/sdcard/Download/SubGuard/subscription.txt` and `~/.subguard/export.txt`.
+6. If the Termux connection drops mid-scan, the panel keeps polling `/api/state` and reconnects the
+   live stream automatically; the final verified list is never lost.
 
 ### Terminal CLI
 
@@ -180,14 +185,15 @@ to use endpoints reachable in your region.
 
 ### REST API
 
-The dashboard is a thin client over these local endpoints:
+The unified panel is a thin client over these local endpoints:
 
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/state` | Current status, stats and node results |
-| `GET` | `/api/events` | Server-Sent Events stream of live progress |
+| `GET` | `/api/events?history=0` | Server-Sent Events stream of live progress (history optional) |
 | `POST` | `/api/scan` | `{"subscriptions": [...], "options": {...}}` |
 | `POST` | `/api/cancel` | Request scan cancellation |
+| `GET` | `/api/verified` | JSON list of configs that passed the real-payload check |
 | `GET` | `/api/export?format=base64\|raw` | Download the clean subscription |
 | `POST` | `/api/stop` | Shut the local server down |
 | `GET` | `/api/health` | Health + Xray availability |
@@ -223,9 +229,9 @@ subguard/
     └── web/
         ├── server.py       # ThreadingHTTPServer + SSE API
         └── static/
-            ├── index.html  # main dashboard
-            ├── style.css / app.js
-            └── splitter.html  # SHΞN config splitter + "Connection test" bridge
+            ├── splitter.html  # unified SHΞN panel: extract → Hybrid Scan → verified export
+            ├── test.html / test.js  # legacy live monitor (redirected to /)
+            └── index.html / style.css / app.js  # legacy full dashboard (redirected to /)
 ```
 
 ---

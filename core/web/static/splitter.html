@@ -475,10 +475,129 @@
 
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
-        
+
+        /* ---- Compact VPN hint ---- */
+        .notice.compact {
+            display: flex; align-items: center; gap: 8px;
+            padding: 8px 12px; border-radius: 10px;
+            font-size: 11px; line-height: 1.45; text-align: left;
+        }
+        .notice.compact .dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: var(--warn); box-shadow: 0 0 8px var(--warn);
+            flex-shrink: 0;
+        }
+
+        /* ---- Pipeline stage tracker ---- */
+        .stage-strip {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 6px; padding: 8px 12px;
+            background: rgba(10, 12, 16, 0.85);
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            position: relative; z-index: 11;
+        }
+        .stage-chip {
+            position: relative; overflow: hidden;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 8px; padding: 6px 8px 8px;
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 6px; font-family: var(--mono); font-size: 10px;
+            color: var(--muted); text-transform: uppercase; letter-spacing: .06em;
+        }
+        .stage-chip .s-count { font-weight: 800; color: #6b7280; }
+        .stage-chip i {
+            position: absolute; left: 0; bottom: 0; height: 2px; width: 0;
+            background: linear-gradient(90deg, var(--accent2), var(--accent));
+            transition: width .25s ease;
+        }
+        .stage-chip.active { border-color: var(--accent); color: var(--accent); background: rgba(201,162,39,.08); }
+        .stage-chip.active .s-count { color: var(--accent); }
+        .stage-chip.done { border-color: rgba(74,222,128,.45); color: var(--good); background: rgba(74,222,128,.06); }
+        .stage-chip.done .s-count { color: var(--good); }
+        .stage-chip.done i { background: var(--good); }
+
+        /* ---- Result header / badge ---- */
+        .result-head { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+        .result-badge {
+            font-family: var(--mono); font-size: 10px; font-weight: 800;
+            letter-spacing: .08em; padding: 3px 9px; border-radius: 99px;
+            border: 1px solid var(--border); color: var(--muted);
+            background: rgba(0,0,0,.35); text-transform: uppercase;
+        }
+        .result-badge.verified { color: var(--good); border-color: var(--good-glow); background: rgba(74,222,128,.08); }
+
+        /* ---- Scan stats strip ---- */
+        .stats-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 0 16px; }
+        .stats-strip span {
+            background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.06);
+            border-radius: 10px; padding: 8px 6px; font-size: 10px;
+            color: var(--muted); text-transform: uppercase; letter-spacing: .05em;
+        }
+        .stats-strip b { display: block; font-family: var(--mono); font-size: 17px; color: var(--text); margin-top: 2px; }
+        .stats-strip .last b { color: var(--accent); }
+
+        /* ---- Hybrid Scan button ---- */
+        .hybrid-btn {
+            width: 100%;
+            background: linear-gradient(135deg, rgba(201,162,39,.18), rgba(212,175,55,.05));
+            border-color: var(--accent2);
+            box-shadow: 0 0 20px rgba(201,162,39,.15), inset 0 0 20px rgba(201,162,39,.05);
+        }
+        .hybrid-btn:hover:not(:disabled) {
+            background: linear-gradient(135deg, rgba(201,162,39,.3), rgba(212,175,55,.1));
+            box-shadow: 0 0 30px rgba(201,162,39,.3);
+        }
+        .hybrid-btn.running { animation: hybridPulse 1.6s ease-in-out infinite; }
+        @keyframes hybridPulse {
+            0%,100% { box-shadow: 0 0 18px rgba(201,162,39,.15); }
+            50% { box-shadow: 0 0 34px rgba(201,162,39,.45); }
+        }
+
+        .result-hint { font-size: 11px; color: var(--muted); text-align: center; line-height: 1.6; margin-top: 12px; }
+
+        /* ---- SSE connection indicator ---- */
+        .term-conn { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10px; color: var(--muted); }
+        .term-conn .c-dot { width: 6px; height: 6px; border-radius: 50%; background: #6b7280; }
+        .term-conn.live .c-dot { background: var(--good); box-shadow: 0 0 6px var(--good); }
+        .term-conn.retry .c-dot { background: var(--warn); box-shadow: 0 0 6px var(--warn); animation: pulse-dot 1s infinite; }
+
         @media (max-width: 768px) {
-            .panel-body { padding: 20px; }
-            .score-display { font-size: 56px; }
+            header { padding: 26px 14px 10px; }
+            h1 { font-size: clamp(30px, 9vw, 44px); letter-spacing: 2px; }
+            .subtitle { font-size: 10px; letter-spacing: .2em; }
+            main { padding: 12px; gap: 18px; }
+            .panel { border-radius: 20px; }
+            .panel-header { padding: 14px 16px; }
+            .panel-body { padding: 16px; gap: 18px; }
+            .panel-title { font-size: 13px; gap: 8px; }
+            textarea { min-height: 110px; padding: 14px 16px; padding-right: 56px; font-size: 12px; }
+            input[type="text"], input[type="number"] { padding: 14px 16px; font-size: 13px; }
+            .attach-btn { width: 38px; height: 38px; right: 10px; bottom: 10px; border-radius: 11px; }
+            .row { gap: 10px; }
+            .check-grid { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
+            .check-box { padding: 9px 6px; border-radius: 10px; }
+            .check-box span { font-size: 11px; }
+            .btn-primary { padding: 15px 12px; font-size: 13px; border-radius: 14px; letter-spacing: .06em; }
+            .btn-secondary { padding: 13px 10px; font-size: 12px; border-radius: 12px; }
+            .terminal-panel { height: 330px; border-radius: 14px; }
+            .term-body { padding: 12px; font-size: 11px; }
+            .log-line { gap: 8px; }
+            .log-badge { min-width: 52px; font-size: 9px; padding: 2px 5px; }
+            .stage-strip { padding: 6px 8px; gap: 4px; }
+            .stage-chip { font-size: 9px; padding: 5px 6px 7px; }
+            .results-box { padding: 18px 14px; }
+            .score-display { font-size: 52px; margin-bottom: 14px; }
+            .stats-strip { gap: 6px; margin-bottom: 12px; }
+            .stats-strip span { padding: 7px 4px; font-size: 9px; }
+            .stats-strip b { font-size: 15px; }
+            .notice.compact { font-size: 10px; padding: 7px 10px; }
+            footer { padding: 30px 14px; gap: 12px; }
+            .footer { font-size: 11px; padding: 10px 18px; letter-spacing: .1em; }
+        }
+        @media (max-width: 380px) {
+            .stats-strip { grid-template-columns: repeat(2, 1fr); }
+            .stage-chip { font-size: 8px; }
         }
     </style>
 </head>
@@ -544,12 +663,6 @@
                     </div>
                 </div>
 
-                <div class="notice" role="note">
-                    <strong>⚠ قبل از شروع تست / Before starting:</strong>
-                    حتماً تمام VPNها و پروکسیهای دیگه روی دستگاهتون رو خاموش کنید تا تست دقیق بشه.
-                    Turn off every other VPN/proxy on your device before the connection test.
-                </div>
-
                 <button id="processBtn" class="btn-primary" onclick="startEngine()">
                     START
                 </button>
@@ -573,7 +686,12 @@
                             <div class="t-red"></div><div class="t-yel"></div><div class="t-grn"></div>
                         </div>
                         <div class="term-title" id="termStatus">AWAITING COMMAND</div>
-                        <div></div>
+                        <div class="term-conn" id="termConn"><span class="c-dot"></span><span id="connText">offline</span></div>
+                    </div>
+                    <div class="stage-strip" id="stageStrip">
+                        <div class="stage-chip" data-stage="tcp"><span class="s-name">TCP</span><span class="s-count">—</span><i></i></div>
+                        <div class="stage-chip" data-stage="latency"><span class="s-name">PING</span><span class="s-count">—</span><i></i></div>
+                        <div class="stage-chip" data-stage="payload"><span class="s-name">PAYLOAD</span><span class="s-count">—</span><i></i></div>
                     </div>
                     <div class="scan-progress"><div class="scan-bar" id="scanBar"></div></div>
                     <div class="term-body" id="termBody">
@@ -582,9 +700,26 @@
                 </div>
 
                 <div class="results-box">
-                    <div class="input-label" style="margin-bottom: 12px;">Valid Extracted Configs</div>
+                    <div class="result-head">
+                        <div class="input-label" id="resultLabel">Extracted configs</div>
+                        <span id="resultBadge" class="result-badge">raw</span>
+                    </div>
                     <div class="score-display" id="finalCount">0</div>
-                    <div class="row">
+                    <div class="stats-strip" id="scanStats" hidden>
+                        <span>Parsed <b id="sTotal">0</b></span>
+                        <span>TCP <b id="sTcp">0</b></span>
+                        <span>Fast <b id="sFast">0</b></span>
+                        <span class="last">Verified <b id="sVerified">0</b></span>
+                    </div>
+                    <div class="notice compact" role="note">
+                        <span class="dot"></span>
+                        <span>قبل از Hybrid Scan همهٔ VPN/پروکسی‌های دیگر را خاموش کنید · Turn off other VPNs first</span>
+                    </div>
+                    <button id="hybridBtn" class="btn-primary hybrid-btn" onclick="startHybridScan()" disabled style="margin-top: 10px;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
+                        HYBRID SCAN — REAL PAYLOAD TEST
+                    </button>
+                    <div class="row" style="margin-top: 10px;">
                         <button id="copyBtn" class="btn-secondary" onclick="copyConfigs()" disabled>
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                             COPY TO CLIPBOARD
@@ -594,16 +729,8 @@
                             DOWNLOAD .TXT
                         </button>
                     </div>
-                    <div class="notice" style="margin-top: 16px;">
-                        <strong>⚠ قبل از Connection Test / Before the connection test:</strong>
-                        تمام VPNهای دیگه دستگاه رو خاموش کنید. Turn off all other VPNs first.
-                    </div>
-                    <button id="testBtn" class="btn-primary" onclick="sendToSubGuard()" style="margin-top: 10px; width: 100%;" disabled>
-                        ⚡ CONNECTION TEST → SUBGUARD
-                    </button>
-                    <div style="font-size: 11px; color: var(--muted); text-align: center; line-height: 1.6;">
-                        ارسال مستقیم خروجی اسپلیتر به چرخه تست SubGuard<br>
-                        Sends every extracted config straight into the SubGuard pipeline
+                    <div class="result-hint" id="resultHint">
+                        Copy/download the extracted list, or run Hybrid Scan to keep only configs that pass a real upload + download test.
                     </div>
                 </div>
             </div>
@@ -612,7 +739,6 @@
 
     <footer style="display: flex; gap: 20px; flex-wrap: wrap; justify-content: center;">
         <a class="footer" href="https://t.me/shervini" target="_blank" rel="noopener">Exclusive ☬SHΞN™ made</a>
-        <a class="footer" href="/dashboard.html" style="color: var(--info);">Full dashboard →</a>
     </footer>
 
     <script>
@@ -639,6 +765,8 @@
         ];
         
         const DEFAULT_SOURCES = [
+    // --- Primary default source (top of the group) ---
+    "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/refs/heads/main/all/configs.txt",
     // --- Existing live sources (deduplicated) ---
     "https://raw.githubusercontent.com/shervinofpersia/Config/refs/heads/main/ProxyNg.json",
     "https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/refs/heads/main/Vless-Reality-White-Lists-Rus-Mobile.txt",
@@ -703,6 +831,7 @@
             renderChecks('protocolGrid', PROTOCOLS, 'proto');
             renderChecks('transportGrid', TRANSPORTS, 'net');
             logTerm('SYSTEM INITIALIZED. READY FOR EXTRACTION.', 'info');
+            initPage();
         });
 
         document.getElementById("fileInput").addEventListener("change", function(e) {
@@ -740,9 +869,20 @@
             else if (type === 'ok') { badgeClass = 'badge-ok'; badgeText = 'SUCCESS'; }
             else if (type === 'err') { badgeClass = 'badge-err'; badgeText = 'ERROR'; }
 
-            // Highlight numbers and URLs
-            const formattedMsg = msg.replace(/(\d+)/g, '<span class="log-highlight">$1</span>')
-                                    .replace(/(https?:\/\/[^\s]+)/g, '<span style="color:#56b6c2; text-decoration:underline;">$1</span>');
+            // Escape first so server text can never inject markup, then
+            // highlight URLs and numbers.
+            const escaped = String(msg).replace(/[&<>"']/g, (c) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[c]);
+            const urls = [];
+            let formattedMsg = escaped.replace(/(https?:\/\/[^\s]+)/g, (m) => {
+                urls.push(m);
+                return '\u0000URLTOKEN\u0000';
+            });
+            formattedMsg = formattedMsg.replace(/(\d+)/g, '<span class="log-highlight">$1</span>');
+            let urlIndex = 0;
+            formattedMsg = formattedMsg.replace(/\u0000URLTOKEN\u0000/g, () =>
+                '<span style="color:#56b6c2; text-decoration:underline;">' + urls[urlIndex++] + '</span>');
 
             const div = document.createElement('div');
             div.className = 'log-line';
@@ -767,7 +907,30 @@
         }
 
         // --- Utils & Extraction Logic ---
-        let finalProcessedConfigs = [];
+        let finalProcessedConfigs = [];   // splitter output
+        let verifiedConfigs = [];         // Hybrid Scan output (real payload)
+        let resultMode = 'extracted';     // 'extracted' | 'verified'
+        let hybridRunning = false;
+        let scanActive = false;
+        let lastEventId = 0;
+        let lastEventAt = 0;
+        let eventSource = null;
+        let pollTimer = null;
+        let pollFailures = 0;
+        let lastDoneEvent = null;
+        const STAGE_ORDER = ['tcp', 'latency', 'payload'];
+
+        // sessionStorage can throw (private mode / quota); never let that break
+        // the extraction or the scan result.
+        function sessionGet(key) {
+            try { return sessionStorage.getItem(key); } catch (_) { return null; }
+        }
+        function sessionSet(key, value) {
+            try { sessionStorage.setItem(key, value); } catch (_) {}
+        }
+        function sessionDel(key) {
+            try { sessionStorage.removeItem(key); } catch (_) {}
+        }
 
         async function fetchWithFallback(url) {
             const proxies = ["https://scrap.shervin003254024.workers.dev/?url=", "https://api.allorigins.win/raw?url=", "https://corsproxy.io/?"];
@@ -897,13 +1060,21 @@
 
         // --- Main Engine ---
         async function startEngine() {
+            if (hybridRunning) {
+                logTerm('Wait for the Hybrid Scan to finish before extracting again.', 'scan');
+                return;
+            }
             const btn = document.getElementById('processBtn');
             btn.disabled = true;
             btn.innerHTML = 'ENGINE RUNNING... <span style="animation: pulse-dot 1s infinite">⚡</span>';
             updateProgress(5, 'INITIALIZING TARGETS');
-            
+
             finalProcessedConfigs = [];
-            updateResults(0);
+            verifiedConfigs = [];
+            resultMode = 'extracted';
+            sessionDel('subguard_verified');
+            resetScanUI(false);
+            updateResults();
 
             try {
                 const rawInput = document.getElementById('mainInput').value.trim();
@@ -983,9 +1154,13 @@
                     return applyRemark(item.uri, remarkTag);
                 });
 
+                sessionSet('subguard_input', finalProcessedConfigs.join('\n'));
                 logTerm(`Engine complete. ${finalProcessedConfigs.length} optimized configs generated.`, 'ok');
+                logTerm('Press HYBRID SCAN to keep only configs with real upload + download.', 'scan');
                 updateProgress(100, 'OPERATION COMPLETE');
-                updateResults(finalProcessedConfigs.length);
+                resultMode = 'extracted';
+                updateResults();
+                focusResults();
 
                 setTimeout(() => updateProgress(0, 'AWAITING COMMAND'), 2000);
 
@@ -994,29 +1169,349 @@
                 updateProgress(0, 'ERROR DETECTED');
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = 'INITIATE SCAN & RANK';
+                btn.innerHTML = 'START';
             }
         }
 
-        function updateResults(count) {
+        // --- Result state: extracted list vs verified list ---
+        function activeConfigs() {
+            return resultMode === 'verified' ? verifiedConfigs : finalProcessedConfigs;
+        }
+
+        function setResultMode(mode) {
+            resultMode = mode;
+            updateResults();
+        }
+
+        function updateResults() {
+            const configs = activeConfigs();
+            const count = configs.length;
             const display = document.getElementById('finalCount');
             display.innerText = count;
-            
+
             display.classList.remove('bump');
-            void display.offsetWidth; 
+            void display.offsetWidth;
             if (count > 0) display.classList.add('bump');
+
+            const badge = document.getElementById('resultBadge');
+            const label = document.getElementById('resultLabel');
+            if (resultMode === 'verified') {
+                badge.textContent = 'verified';
+                badge.classList.add('verified');
+                label.textContent = 'Real payload verified';
+            } else {
+                badge.textContent = 'raw';
+                badge.classList.remove('verified');
+                label.textContent = 'Extracted configs';
+            }
 
             const hasData = count > 0;
             document.getElementById('copyBtn').disabled = !hasData;
             document.getElementById('dlBtn').disabled = !hasData;
-            document.getElementById('testBtn').disabled = !hasData;
+            const hybridBtn = document.getElementById('hybridBtn');
+            hybridBtn.disabled = !finalProcessedConfigs.length || hybridRunning;
+            hybridBtn.classList.toggle('running', hybridRunning);
+        }
+
+        function setHybridLabel(text) {
+            document.getElementById('hybridBtn').innerHTML =
+                '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg> ' + text;
+        }
+
+        function setConn(cls, text) {
+            document.getElementById('termConn').className = 'term-conn ' + (cls || '');
+            document.getElementById('connText').textContent = text || 'offline';
+        }
+
+        function focusMonitor() {
+            const el = document.querySelector('.terminal-panel');
+            if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function focusResults() {
+            const el = document.querySelector('.results-box');
+            if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function resetScanUI(showStats) {
+            document.querySelectorAll('.stage-chip').forEach((chip) => {
+                chip.classList.remove('active', 'done');
+                chip.querySelector('.s-count').textContent = '—';
+                chip.querySelector('i').style.width = '0%';
+            });
+            document.getElementById('scanBar').style.width = '0%';
+            ['sTotal', 'sTcp', 'sFast', 'sVerified'].forEach((id) => {
+                document.getElementById(id).textContent = '0';
+            });
+            document.getElementById('scanStats').hidden = !showStats;
+        }
+
+        function applyScanStats(st) {
+            if (!st) return;
+            document.getElementById('sTotal').textContent = st.total || 0;
+            document.getElementById('sTcp').textContent = st.tcp_alive || 0;
+            document.getElementById('sFast').textContent = st.low_latency || 0;
+            document.getElementById('sVerified').textContent = st.verified || 0;
+        }
+
+        function handleStage(ev) {
+            const idx = STAGE_ORDER.indexOf(ev.stage);
+            if (idx < 0) return;
+            const chip = document.querySelector('.stage-chip[data-stage="' + ev.stage + '"]');
+            if (!chip) return;
+            if (ev.phase === 'start') {
+                document.querySelectorAll('.stage-chip').forEach((c) => {
+                    const ci = STAGE_ORDER.indexOf(c.dataset.stage);
+                    if (ci < idx) { c.classList.remove('active'); c.classList.add('done'); }
+                    if (ci > idx) { c.classList.remove('active', 'done'); }
+                });
+                chip.classList.remove('done');
+                chip.classList.add('active');
+                chip.querySelector('.s-count').textContent = 'run';
+            } else if (ev.phase === 'done') {
+                chip.classList.remove('active');
+                chip.classList.add('done');
+                chip.querySelector('i').style.width = '100%';
+                const value = ev.stage === 'tcp' ? ev.alive
+                    : ev.stage === 'latency' ? ev.fast
+                    : ev.verified;
+                chip.querySelector('.s-count').textContent = (value == null ? 'done' : value);
+                if (ev.stage === 'tcp') document.getElementById('sTcp').textContent = ev.alive || 0;
+                if (ev.stage === 'latency') document.getElementById('sFast').textContent = ev.fast || 0;
+                if (ev.stage === 'payload') document.getElementById('sVerified').textContent = ev.verified || 0;
+            }
+        }
+
+        function handleProgress(ev) {
+            const idx = STAGE_ORDER.indexOf(ev.stage);
+            if (idx < 0) return;
+            const chip = document.querySelector('.stage-chip[data-stage="' + ev.stage + '"]');
+            if (!chip) return;
+            const pct = Math.max(0, Math.min(100, ev.percent || 0));
+            chip.querySelector('.s-count').textContent = (ev.done || 0) + '/' + (ev.total || 0);
+            chip.querySelector('i').style.width = pct + '%';
+            document.getElementById('scanBar').style.width =
+                ((idx * 33.33) + (pct / 3)).toFixed(1) + '%';
+        }
+
+        function handleScanEvent(ev) {
+            if (!ev || typeof ev.id !== 'number' || ev.id <= lastEventId) return;
+            lastEventId = ev.id;
+            lastEventAt = Date.now();
+            switch (ev.type) {
+                case 'log':
+                    logTerm(ev.message, ev.level === 'ok' ? 'ok'
+                        : ev.level === 'warn' ? 'scan'
+                        : ev.level === 'error' ? 'err' : 'info');
+                    break;
+                case 'state':
+                    applyScanStats(ev.stats);
+                    if (ev.status) document.getElementById('termStatus').innerText = String(ev.status).toUpperCase();
+                    break;
+                case 'parsed':
+                    logTerm('Parsed ' + ev.total + ' → ' + ev.unique + ' unique', 'ok');
+                    break;
+                case 'stage':
+                    handleStage(ev);
+                    break;
+                case 'progress':
+                    handleProgress(ev);
+                    break;
+                case 'done':
+                    applyScanStats(ev.stats);
+                    lastDoneEvent = ev;
+                    finishHybridScan(ev.status, ev.error || '');
+                    break;
+            }
+        }
+
+        function ensureEventStream(force) {
+            if (eventSource && !force) return;
+            if (eventSource) {
+                try { eventSource.close(); } catch (_) {}
+                eventSource = null;
+            }
+            try {
+                // A new connection gets a fresh id space (the server may have
+                // restarted with Termux), and history=0 means no duplicates.
+                lastEventId = 0;
+                eventSource = new EventSource('/api/events?history=0');
+                eventSource.onopen = () => setConn('live', 'live');
+                eventSource.onmessage = (e) => {
+                    try { handleScanEvent(JSON.parse(e.data)); } catch (_) {}
+                };
+                eventSource.onerror = () => {
+                    setConn('retry', 'reconnecting');
+                    if (eventSource && eventSource.readyState === EventSource.CLOSED) {
+                        setTimeout(() => ensureEventStream(true), 1500);
+                    }
+                };
+            } catch (_) {
+                setConn('retry', 'polling');
+                setTimeout(() => ensureEventStream(true), 3000);
+            }
+        }
+
+        function startPolling() {
+            stopPolling();
+            pollFailures = 0;
+            pollTimer = setInterval(pollState, 2500);
+        }
+
+        function stopPolling() {
+            if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        }
+
+        async function pollState() {
+            try {
+                const res = await fetch('/api/state', { cache: 'no-store' });
+                if (!res.ok) throw new Error('bad status');
+                const st = await res.json();
+                pollFailures = 0;
+                applyScanStats(st.stats);
+                if (st.status === 'scanning') {
+                    scanActive = true;
+                    if (!hybridRunning) { hybridRunning = true; updateResults(); }
+                    setConn('live', 'live');
+                } else if ((scanActive || hybridRunning) && (st.status === 'done' || st.status === 'error')) {
+                    finishHybridScan(st.status, st.error || '');
+                }
+            } catch (_) {
+                pollFailures += 1;
+                setConn('retry', 'reconnecting');
+            }
+        }
+
+        async function fetchVerifiedIntoUI(silent) {
+            let configs = [];
+            try {
+                const res = await fetch('/api/verified', { cache: 'no-store' });
+                const data = await res.json();
+                configs = data.configs || [];
+            } catch (_) {
+                try {
+                    const raw = await (await fetch('/api/export?format=raw', { cache: 'no-store' })).text();
+                    configs = raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+                } catch (__) { configs = []; }
+            }
+            verifiedConfigs = configs;
+            if (configs.length) {
+                sessionSet('subguard_verified', configs.join('\n'));
+                setResultMode('verified');
+                if (!silent) logTerm('Verified list ready: ' + configs.length + ' configs.', 'ok');
+            }
+            updateResults();
+            return configs.length;
+        }
+
+        async function finishHybridScan(status, error) {
+            if (!scanActive && !hybridRunning) return;
+            scanActive = false;
+            hybridRunning = false;
+            stopPolling();
+            document.getElementById('hybridBtn').classList.remove('running');
+            document.getElementById('processBtn').disabled = false;
+            document.getElementById('scanBar').style.width = '100%';
+            setHybridLabel('HYBRID SCAN AGAIN');
+
+            if (status === 'error' || error) {
+                logTerm('Hybrid Scan failed: ' + (error || 'unknown error'), 'err');
+                setResultMode('extracted');
+                document.getElementById('resultHint').textContent =
+                    'Scan failed, so the extracted list is still available. Fix the error and run Hybrid Scan again.';
+                document.getElementById('termStatus').innerText = 'SCAN ERROR';
+                updateResults();
+                return;
+            }
+
+            const count = await fetchVerifiedIntoUI(false);
+            if (count > 0) {
+                setResultMode('verified');
+                logTerm('Hybrid Scan finished: ' + count + ' configs passed real upload + download.', 'ok');
+                document.getElementById('resultHint').textContent =
+                    'Only these ' + count + ' configs passed the final real-payload check. Copy or download them now.';
+                document.getElementById('termStatus').innerText = 'VERIFIED';
+            } else {
+                setResultMode('verified');
+                logTerm('Hybrid Scan finished, but no config passed the real payload check.', 'err');
+                document.getElementById('resultHint').textContent =
+                    'No config passed the final quality check. Try START again with fresh sources, then Hybrid Scan.';
+                document.getElementById('termStatus').innerText = '0 VERIFIED';
+            }
+            updateResults();
+            focusResults();
+        }
+
+        async function startHybridScan() {
+            if (hybridRunning || !finalProcessedConfigs.length) return;
+            hybridRunning = true;
+            scanActive = false;
+            verifiedConfigs = [];
+            sessionDel('subguard_verified');
+            setResultMode('extracted');
+            resetScanUI(true);
+            updateResults();
+            focusMonitor();
+            setHybridLabel('STARTING HYBRID SCAN…');
+            document.getElementById('hybridBtn').classList.add('running');
+            document.getElementById('processBtn').disabled = true;
+            document.getElementById('termStatus').innerText = 'STARTING HYBRID SCAN';
+            logTerm('━━━ HYBRID SCAN START ━━━', 'scan');
+            logTerm('Sending ' + finalProcessedConfigs.length +
+                ' extracted configs into the real-payload pipeline…', 'info');
+
+            const payload = finalProcessedConfigs.join('\n');
+            sessionSet('subguard_input', payload);
+
+            try {
+                const response = await fetch('/api/scan', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        subscriptions: [payload],
+                        options: {
+                            max_concurrency: 100,
+                            tcp_timeout: 3,
+                            http_timeout: 12,
+                            latency_limit_ms: 5000,
+                            latency_samples: 1,
+                            download_bytes: 32768,
+                            upload_bytes: 16384,
+                            min_download_bytes: 16384,
+                            min_upload_bytes: 8192,
+                            xray_start_timeout: 25
+                        }
+                    })
+                });
+                const data = await response.json();
+                if (!data.ok) throw new Error(data.error || 'pipeline rejected the request');
+                scanActive = true;
+                lastEventAt = Date.now();
+                ensureEventStream(true);
+                startPolling();
+                logTerm('Pipeline accepted. Waiting for the first handshake…', 'ok');
+                setHybridLabel('HYBRID SCAN RUNNING…');
+                document.getElementById('termStatus').innerText = 'SCANNING';
+            } catch (error) {
+                hybridRunning = false;
+                scanActive = false;
+                stopPolling();
+                document.getElementById('processBtn').disabled = false;
+                document.getElementById('hybridBtn').classList.remove('running');
+                logTerm('Hybrid Scan could not start: ' + error.message, 'err');
+                setHybridLabel('HYBRID SCAN — REAL PAYLOAD TEST');
+                setConn('retry', 'offline');
+                updateResults();
+            }
         }
 
         function copyConfigs() {
-            if (!finalProcessedConfigs.length) return;
-            const text = finalProcessedConfigs.join('\n');
+            const configs = activeConfigs();
+            if (!configs.length) return;
+            const text = configs.join('\n');
             navigator.clipboard.writeText(text).then(() => {
-                logTerm('Payload copied to secure clipboard.', 'ok');
+                logTerm((resultMode === 'verified' ? 'Verified' : 'Extracted') +
+                    ' payload copied to clipboard (' + configs.length + ').', 'ok');
             }).catch(() => {
                 const ta = document.createElement('textarea');
                 ta.value = text;
@@ -1029,47 +1524,71 @@
         }
 
         function downloadConfigs() {
-            if (!finalProcessedConfigs.length) return;
-            const text = finalProcessedConfigs.join('\n') + '\n';
+            const configs = activeConfigs();
+            if (!configs.length) return;
+            const text = configs.join('\n') + '\n';
             const blob = new Blob([text], { type: 'text/plain' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `SHEN_Sub_Advanced_${Date.now()}.txt`;
+            a.download = (resultMode === 'verified' ? 'SHEN_Hybrid_Verified_' : 'SHEN_Sub_Extracted_') +
+                Date.now() + '.txt';
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
-            logTerm('Payload downloaded successfully.', 'ok');
+            logTerm('Payload downloaded successfully (' + configs.length + ').', 'ok');
         }
 
-        async function sendToSubGuard() {
-            if (!finalProcessedConfigs.length) return;
-            const btn = document.getElementById('testBtn');
-            btn.disabled = true;
-            btn.innerHTML = 'STARTING CONNECTION TEST…';
-            const payload = finalProcessedConfigs.join('\n');
+        // --- Startup: restore session state, attach live monitor ---
+        async function initPage() {
+            ensureEventStream(false);
+
+            const savedInput = sessionGet('subguard_input');
+            if (savedInput) {
+                finalProcessedConfigs = savedInput.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+                resultMode = 'extracted';
+                if (finalProcessedConfigs.length) {
+                    logTerm('Restored ' + finalProcessedConfigs.length + ' extracted configs from this session.', 'info');
+                }
+            }
+            const savedVerified = sessionGet('subguard_verified');
+            if (savedVerified) {
+                verifiedConfigs = savedVerified.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+                if (verifiedConfigs.length) {
+                    resultMode = 'verified';
+                    document.getElementById('scanStats').hidden = false;
+                    logTerm('Restored ' + verifiedConfigs.length + ' verified configs from the last Hybrid Scan.', 'ok');
+                }
+            }
+            updateResults();
+
             try {
-                // Keep the splitter's output in the browser so the test page can
-                // always start (or restart) the pipeline without re-pasting it.
-                sessionStorage.setItem('subguard_input', payload);
-                const response = await fetch('/api/scan', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        subscriptions: [payload],
-                        options: {}
-                    })
-                });
-                const data = await response.json();
-                if (!data.ok) throw new Error(data.error || 'SubGuard rejected the request');
-                logTerm(`Sent ${finalProcessedConfigs.length} configs to SubGuard pipeline.`, 'ok');
-                logTerm('Opening live monitor…', 'ok');
-                window.location.href = '/test.html';
-            } catch (error) {
-                logTerm(`SubGuard connection failed: ${error.message}`, 'err');
-                btn.disabled = false;
-                btn.innerHTML = '⚡ CONNECTION TEST → SUBGUARD';
+                const st = await (await fetch('/api/state', { cache: 'no-store' })).json();
+                applyScanStats(st.stats);
+                if (st.status === 'scanning') {
+                    // A live scan takes priority over any stale saved result.
+                    verifiedConfigs = [];
+                    sessionDel('subguard_verified');
+                    resultMode = 'extracted';
+                    scanActive = true;
+                    hybridRunning = true;
+                    document.getElementById('scanStats').hidden = false;
+                    setHybridLabel('HYBRID SCAN RUNNING…');
+                    document.getElementById('hybridBtn').classList.add('running');
+                    document.getElementById('processBtn').disabled = true;
+                    document.getElementById('termStatus').innerText = 'SCANNING';
+                    logTerm('A Hybrid Scan is already running; attaching live monitor…', 'scan');
+                    startPolling();
+                    updateResults();
+                } else if (st.status === 'done' && lastDoneEvent) {
+                    // The scan finished between page load and the state fetch.
+                    scanActive = true;
+                    hybridRunning = true;
+                    await finishHybridScan(lastDoneEvent.status, lastDoneEvent.error || '');
+                }
+            } catch (_) {
+                setConn('retry', 'offline');
             }
         }
     </script>

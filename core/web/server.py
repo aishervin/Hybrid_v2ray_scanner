@@ -17,6 +17,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from ..config import Config
 from ..events import EventBus
+from ..exporter import export_from_state
 from ..pipeline import Pipeline
 from ..xray import find_xray_binary
 
@@ -139,13 +140,27 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlsplit(self.path)
         path = parsed.path
         try:
-            if path == "/dashboard.html":
-                self._serve_static("index.html")
+            # One unified experience: the splitter page owns extraction,
+            # monitoring and the Hybrid Scan.  Old pages redirect there so
+            # bookmarks never land on a disconnected dashboard again.
+            if path in ("/dashboard.html", "/test.html"):
+                self._send(302, b"", "text/html; charset=utf-8", {"Location": "/"})
             elif path in ("/", "/index.html"):
                 self._serve_static("splitter.html")
             elif path in ("/app.js", "/style.css", "/splitter.html",
-                          "/test.html", "/test.js"):
+                          "/test.js"):
                 self._serve_static(path.lstrip("/"))
+            elif path == "/api/verified":
+                text = export_from_state(STATE.get("nodes") or [], fmt="raw")
+                configs = [ln for ln in text.splitlines() if ln.strip()]
+                self._json({
+                    "ok": True,
+                    "count": len(configs),
+                    "configs": configs,
+                    "output_path": STATE.get("output_path", ""),
+                    "device_saved": STATE.get("device_saved", False),
+                    "status": STATE.get("status", "idle"),
+                })
             elif path == "/api/state":
                 snapshot = dict(STATE)
                 snapshot["xray_available"] = bool(find_xray_binary(
@@ -156,7 +171,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"ok": True, "time": time.time(),
                             "xray": bool(find_xray_binary(CONFIG.xray_path if CONFIG else ""))})
             elif path == "/api/events":
-                self._sse()
+                self._sse(parse_qs(parsed.query).get("history", ["1"])[0] != "0")
             elif path == "/api/export":
                 self._export(parse_qs(parsed.query).get("format", ["base64"])[0])
             else:
@@ -242,7 +257,7 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, text.encode("utf-8"), "text/plain; charset=utf-8",
                    {"Content-Disposition": 'attachment; filename="subguard-subscription.txt"'})
 
-    def _sse(self) -> None:
+    def _sse(self, replay_history: bool = True) -> None:
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream; charset=utf-8")
         self.send_header("Cache-Control", "no-cache")
@@ -252,14 +267,29 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         sub = BUS.subscribe()
         try:
+            # Tell EventSource how quickly to reconnect.  The stream stays
+            # open across scans (and even after "done") so a Termux hiccup
+            # never leaves the panel stuck without live updates.
+            try:
+                self.wfile.write(b"retry: 2500\n\n")
+                self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                return
             # Replay recent history so a freshly opened page sees prior results.
-            # A replayed "done" must NOT close the stream (only live ones do).
-            for event in BUS.history[-300:]:
-                if not self._write_event(event):
-                    return
+            # The unified splitter page passes ?history=0 to start clean.
+            if replay_history:
+                try:
+                    last_id = int(self.headers.get("Last-Event-ID") or 0)
+                except (TypeError, ValueError):
+                    last_id = 0
+                for event in BUS.history[-300:]:
+                    if event.get("id", 0) <= last_id:
+                        continue
+                    if not self._write_event(event):
+                        return
             while True:
                 try:
-                    event = sub.get(timeout=15)
+                    event = sub.get(timeout=10)
                 except queue.Empty:
                     try:
                         self.wfile.write(b": keepalive\n\n")
@@ -268,8 +298,6 @@ class Handler(BaseHTTPRequestHandler):
                         return
                     continue
                 if not self._write_event(event):
-                    return
-                if event.get("type") == "done":
                     return
         finally:
 
