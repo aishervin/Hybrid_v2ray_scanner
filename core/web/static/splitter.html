@@ -476,17 +476,19 @@
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
 
-        /* ---- Compact VPN hint ---- */
-        .notice.compact {
-            display: flex; align-items: center; gap: 8px;
-            padding: 8px 12px; border-radius: 10px;
-            font-size: 11px; line-height: 1.45; text-align: left;
+        /* ---- Subtle one-line VPN hint (no frame) ---- */
+        .vpn-hint {
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            margin: 2px 0 8px; padding: 0;
+            font-size: 10px; line-height: 1.5; color: var(--muted);
+            background: none; border: 0; text-align: center;
         }
-        .notice.compact .dot {
-            width: 8px; height: 8px; border-radius: 50%;
-            background: var(--warn); box-shadow: 0 0 8px var(--warn);
+        .vpn-hint .dot {
+            width: 6px; height: 6px; border-radius: 50%;
+            background: var(--warn); box-shadow: 0 0 6px var(--warn);
             flex-shrink: 0;
         }
+        .vpn-hint b { color: var(--warn); font-weight: 600; }
 
         /* ---- Pipeline stage tracker ---- */
         .stage-strip {
@@ -511,8 +513,18 @@
             background: linear-gradient(90deg, var(--accent2), var(--accent));
             transition: width .25s ease;
         }
-        .stage-chip.active { border-color: var(--accent); color: var(--accent); background: rgba(201,162,39,.08); }
+        .stage-chip.active {
+            border-color: var(--accent); color: var(--accent); background: rgba(201,162,39,.08);
+            animation: stageBlink 1.15s ease-in-out infinite;
+        }
         .stage-chip.active .s-count { color: var(--accent); }
+        @keyframes stageBlink {
+            0%, 100% { border-color: rgba(201,162,39,.25); box-shadow: 0 0 0 rgba(201,162,39,0); }
+            50% { border-color: var(--accent2); box-shadow: 0 0 12px rgba(201,162,39,.55), inset 0 0 10px rgba(201,162,39,.12); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .stage-chip.active { animation: none; border-color: var(--accent); box-shadow: 0 0 10px rgba(201,162,39,.35); }
+        }
         .stage-chip.done { border-color: rgba(74,222,128,.45); color: var(--good); background: rgba(74,222,128,.06); }
         .stage-chip.done .s-count { color: var(--good); }
         .stage-chip.done i { background: var(--good); }
@@ -711,9 +723,9 @@
                         <span>Fast <b id="sFast">0</b></span>
                         <span class="last">Verified <b id="sVerified">0</b></span>
                     </div>
-                    <div class="notice compact" role="note">
+                    <div class="vpn-hint" id="vpnHint" role="note" hidden>
                         <span class="dot"></span>
-                        <span>قبل از Hybrid Scan همهٔ VPN/پروکسی‌های دیگر را خاموش کنید · Turn off other VPNs first</span>
+                        <span><b>VPN/پروکسی دیگر خاموش باشد</b> · Turn off other VPNs before Hybrid Scan</span>
                     </div>
                     <button id="hybridBtn" class="btn-primary hybrid-btn" onclick="startHybridScan()" disabled style="margin-top: 10px;">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
@@ -920,6 +932,7 @@
         let pollFailures = 0;
         let lastDoneEvent = null;
         const STAGE_ORDER = ['tcp', 'latency', 'payload'];
+        const progressLogAt = {};   // per-stage throttle for script-style log lines
 
         // sessionStorage can throw (private mode / quota); never let that break
         // the extraction or the scan result.
@@ -1212,6 +1225,9 @@
             const hybridBtn = document.getElementById('hybridBtn');
             hybridBtn.disabled = !finalProcessedConfigs.length || hybridRunning;
             hybridBtn.classList.toggle('running', hybridRunning);
+
+            const vpnHint = document.getElementById('vpnHint');
+            if (vpnHint) vpnHint.hidden = !finalProcessedConfigs.length || hybridRunning;
         }
 
         function setHybridLabel(text) {
@@ -1235,6 +1251,7 @@
         }
 
         function resetScanUI(showStats) {
+            Object.keys(progressLogAt).forEach((key) => delete progressLogAt[key]);
             document.querySelectorAll('.stage-chip').forEach((chip) => {
                 chip.classList.remove('active', 'done');
                 chip.querySelector('.s-count').textContent = '—';
@@ -1293,6 +1310,19 @@
             chip.querySelector('i').style.width = pct + '%';
             document.getElementById('scanBar').style.width =
                 ((idx * 33.33) + (pct / 3)).toFixed(1) + '%';
+
+            // Keep the monitor alive with script-style progress lines, but
+            // throttle them so a 2000-node run never floods the terminal.
+            const now = Date.now();
+            const prev = progressLogAt[ev.stage] || { pct: -100, time: 0 };
+            const rounded = Math.round(pct);
+            if (rounded >= prev.pct + 5 || (now - prev.time > 4000 && rounded > prev.pct)) {
+                progressLogAt[ev.stage] = { pct: rounded, time: now };
+                const label = ev.stage === 'tcp' ? 'TCP'
+                    : ev.stage === 'latency' ? 'PING' : 'PAYLOAD';
+                logTerm(label + ' ' + (ev.done || 0) + '/' + (ev.total || 0) +
+                    ' · ' + rounded + '%', 'scan');
+            }
         }
 
         function handleScanEvent(ev) {
