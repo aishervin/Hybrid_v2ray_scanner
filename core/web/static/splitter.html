@@ -1326,7 +1326,7 @@
         }
 
         function ensureEventStream(force) {
-            if (eventSource && !force) return;
+            if (eventSource && !force && eventSource.readyState !== EventSource.CLOSED) return;
             if (eventSource) {
                 try { eventSource.close(); } catch (_) {}
                 eventSource = null;
@@ -1384,10 +1384,12 @@
 
         async function fetchVerifiedIntoUI(silent) {
             let configs = [];
+            let outputPath = '';
             try {
                 const res = await fetch('/api/verified', { cache: 'no-store' });
                 const data = await res.json();
                 configs = data.configs || [];
+                outputPath = data.output_path || '';
             } catch (_) {
                 try {
                     const raw = await (await fetch('/api/export?format=raw', { cache: 'no-store' })).text();
@@ -1401,7 +1403,7 @@
                 if (!silent) logTerm('Verified list ready: ' + configs.length + ' configs.', 'ok');
             }
             updateResults();
-            return configs.length;
+            return { count: configs.length, outputPath: outputPath };
         }
 
         async function finishHybridScan(status, error) {
@@ -1424,12 +1426,14 @@
                 return;
             }
 
-            const count = await fetchVerifiedIntoUI(false);
+            const result = await fetchVerifiedIntoUI(false);
+            const count = result.count;
             if (count > 0) {
                 setResultMode('verified');
                 logTerm('Hybrid Scan finished: ' + count + ' configs passed real upload + download.', 'ok');
                 document.getElementById('resultHint').textContent =
-                    'Only these ' + count + ' configs passed the final real-payload check. Copy or download them now.';
+                    'Only these ' + count + ' configs passed the final real-payload check. Copy or download them now.' +
+                    (result.outputPath ? ' Saved to ' + result.outputPath + '.' : '');
                 document.getElementById('termStatus').innerText = 'VERIFIED';
             } else {
                 setResultMode('verified');
@@ -1487,7 +1491,7 @@
                 if (!data.ok) throw new Error(data.error || 'pipeline rejected the request');
                 scanActive = true;
                 lastEventAt = Date.now();
-                ensureEventStream(true);
+                ensureEventStream(false);
                 startPolling();
                 logTerm('Pipeline accepted. Waiting for the first handshake…', 'ok');
                 setHybridLabel('HYBRID SCAN RUNNING…');
