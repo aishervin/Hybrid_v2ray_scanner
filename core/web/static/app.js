@@ -311,7 +311,7 @@
     });
     $('exportBtn').addEventListener('click', () => { window.location.href = '/api/export'; });
     $('downloadBtn').addEventListener('click', () => { window.location.href = '/api/export'; });
-    $('splitterBtn').addEventListener('click', () => { window.location.href = '/splitter.html'; });
+    $('splitterBtn').addEventListener('click', () => { window.location.href = '/'; });
     $('saveBtn').addEventListener('click', async () => {
       try {
         const res = await post('/api/save');

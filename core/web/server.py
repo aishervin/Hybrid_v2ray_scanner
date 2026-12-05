@@ -139,9 +139,12 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlsplit(self.path)
         path = parsed.path
         try:
-            if path in ("/", "/index.html"):
+            if path == "/dashboard.html":
                 self._serve_static("index.html")
-            elif path in ("/app.js", "/style.css", "/splitter.html", "/splitter.js"):
+            elif path in ("/", "/index.html"):
+                self._serve_static("splitter.html")
+            elif path in ("/app.js", "/style.css", "/splitter.html",
+                          "/test.html", "/test.js"):
                 self._serve_static(path.lstrip("/"))
             elif path == "/api/state":
                 snapshot = dict(STATE)

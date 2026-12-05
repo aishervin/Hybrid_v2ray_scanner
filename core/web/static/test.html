@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SubGuard — Live Connection Test</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+  .wrap { max-width: 760px; margin: 0 auto; padding: 18px; }
+  .monitor {
+    height: 280px; overflow-y: auto; background: #080d12; border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px; font: 12px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .monitor .line { white-space: pre-wrap; word-break: break-word; color: #a9b9c9; }
+  .monitor .line .t { color: #5d7286; margin-right: 7px; }
+  .m-ok { color: var(--accent); } .m-warn { color: var(--warn); } .m-err { color: var(--danger); }
+  .stage-line { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .stage-line:last-child { border-bottom: none; }
+  .stage-line .num { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: var(--panel-2); color: var(--muted); font-size: 11px; font-weight: 700; }
+  .stage-line.active .num { background: var(--accent-2); color: #06121e; }
+  .stage-line.done .num { background: var(--accent); color: #06231a; }
+  .stage-line .cnt { margin-left: auto; color: var(--muted); font-size: 11px; }
+  .mini-bar { height: 4px; border-radius: 99px; background: #0c131a; margin-top: 7px; overflow: hidden; }
+  .mini-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent-2), var(--accent)); transition: width .25s; }
+  .back { color: var(--accent-2); text-decoration: none; font-size: 12px; font-weight: 600; }
+  .count-strip { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .count-strip span { flex: 1; min-width: 90px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; font-size: 11px; color: var(--muted); }
+  .count-strip strong { display: block; font-size: 20px; color: var(--text); }
+  .count-strip .last strong { color: var(--accent); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-mark">SG</span><div><h1>Live Connection Test</h1><p>SubGuard · 3-stage validation</p></div></div>
+  <div class="top-actions">
+    <a class="back" href="/">← Splitter</a>
+    <a class="back" href="/dashboard.html">Full dashboard</a>
+    <span id="statusPill" class="pill pill-idle">idle</span>
+    <button id="rerunBtn" class="btn btn-primary" type="button">Re-run test</button>
+    <button id="downloadBtn" class="btn btn-ghost" type="button">Download result</button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="notice">
+    <strong>⚠ قبل از تست / Before testing:</strong>
+    تمام VPNهای دیگه دستگاه رو خاموش کنید. Turn off every other VPN/proxy first.
+  </div>
+
+  <div class="panel" style="margin-bottom:14px;">
+    <div class="panel-head"><h2>Running pipeline</h2><span id="inputInfo" class="muted">no input yet</span></div>
+    <div id="stages">
+      <div class="stage-line" data-s="tcp"><span class="num">1</span><span>TCP handshake</span><span class="cnt">—</span><div class="mini-bar"><i></i></div></div>
+      <div class="stage-line" data-s="latency"><span class="num">2</span><span>Parallel ping &amp; handshake</span><span class="cnt">—</span><div class="mini-bar"><i></i></div></div>
+      <div class="stage-line" data-s="payload"><span class="num">3</span><span>Payload / throughput</span><span class="cnt">—</span><div class="mini-bar"><i></i></div></div>
+    </div>
+  </div>
+
+  <div class="count-strip">
+    <span>Parsed<strong id="cTotal">0</strong></span>
+    <span>Unique<strong id="cUnique">0</strong></span>
+    <span>TCP alive<strong id="cTcp">0</strong></span>
+    <span>Low ping<strong id="cFast">0</strong></span>
+    <span class="last">Verified<strong id="cDone">0</strong></span>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>Live monitor</h2><span id="outPath" class="muted">result: —</span></div>
+    <div id="monitor" class="monitor"></div>
+  </div>
+</main>
+<script src="/test.js"></script>
+</body>
+</html>

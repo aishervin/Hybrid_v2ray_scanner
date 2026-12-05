@@ -612,7 +612,7 @@
 
     <footer style="display: flex; gap: 20px; flex-wrap: wrap; justify-content: center;">
         <a class="footer" href="https://t.me/shervini" target="_blank" rel="noopener">Exclusive ☬SHΞN™ made</a>
-        <a class="footer" href="/" style="color: var(--info);">← Back to SubGuard dashboard</a>
+        <a class="footer" href="/dashboard.html" style="color: var(--info);">Full dashboard →</a>
     </footer>
 
     <script>
@@ -1047,10 +1047,12 @@
             if (!finalProcessedConfigs.length) return;
             const btn = document.getElementById('testBtn');
             btn.disabled = true;
-            const original = btn.innerHTML;
-            btn.innerHTML = 'SENDING TO TEST PIPELINE…';
+            btn.innerHTML = 'STARTING CONNECTION TEST…';
             const payload = finalProcessedConfigs.join('\n');
             try {
+                // Keep the splitter's output in the browser so the test page can
+                // always start (or restart) the pipeline without re-pasting it.
+                sessionStorage.setItem('subguard_input', payload);
                 const response = await fetch('/api/scan', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -1062,12 +1064,12 @@
                 const data = await response.json();
                 if (!data.ok) throw new Error(data.error || 'SubGuard rejected the request');
                 logTerm(`Sent ${finalProcessedConfigs.length} configs to SubGuard pipeline.`, 'ok');
-                logTerm('Opening the live test dashboard…', 'ok');
-                setTimeout(() => { window.location.href = '/'; }, 1000);
+                logTerm('Opening live monitor…', 'ok');
+                window.location.href = '/test.html';
             } catch (error) {
                 logTerm(`SubGuard connection failed: ${error.message}`, 'err');
                 btn.disabled = false;
-                btn.innerHTML = original;
+                btn.innerHTML = '⚡ CONNECTION TEST → SUBGUARD';
             }
         }
     </script>
