@@ -111,8 +111,6 @@ bash stop.sh
 - `~/.subguard/export.txt`
 - `/sdcard/Download/SubGuard/subscription.txt` (when shared-storage permission is available)
 
-<p dir="rtl" align="right">برای حفظ سازگاری با نسخه‌های قبلی، اجراکننده‌ی <bdi dir="ltr"><code>subguard</code></bdi> و مسیرهای ذخیره‌سازی قدیمی حفظ شده‌اند؛ نام و هویت اصلی پروژه <bdi dir="ltr"><strong>Hybrid Scanner</strong></bdi> است.</p>
-
 ## Local API
 
 | Method | Endpoint | Description |
